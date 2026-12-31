@@ -14,7 +14,7 @@ on:
 jobs:
   build:
     # GitHub 已于 2026-11-02 退役 macos-14，macos-13 于 2026-06-08 移除；当前可用 macos-15 / macos-26 / macos-latest
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
 
     steps:

@@ -14,6 +14,7 @@ targets:
       path: FnOSWalkie/Info.plist
       properties:
         CFBundleDisplayName: 对讲机
+        CFBundleIconName: AppIcon
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSMicrophoneUsageDescription: 按住说话时采集语音，用于频道内对讲
@@ -29,9 +30,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fnos.walkie
-        MARKETING_VERSION: "1.6.16"
-        CURRENT_PROJECT_VERSION: "1616"
+        MARKETING_VERSION: "1.6.17"
+        CURRENT_PROJECT_VERSION: "1617"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
