@@ -110,6 +110,23 @@ const SERVER_KEY = 'fnos-walkie:server';
 /** localStorage 在部分 App 壳里被禁用（DOM Storage 关闭 / opaque origin），用内存兜底保证本次会话可用 */
 let memoryBase = '';
 
+/* ------------------------------------------------------------------ 频道口令记忆 */
+
+const PIN_KEY = 'fnos-walkie:pin:';
+
+function getSavedPin(roomId) {
+  if (!roomId) return '';
+  try { return localStorage.getItem(PIN_KEY + roomId) || ''; } catch (_) { return ''; }
+}
+
+function savePin(roomId, pin) {
+  if (!roomId) return;
+  try {
+    if (pin) localStorage.setItem(PIN_KEY + roomId, pin);
+    else localStorage.removeItem(PIN_KEY + roomId);
+  } catch (_) { /* 存储不可用时只是不记忆，不影响进房 */ }
+}
+
 function normalizeBase(raw) {
   let s = String(raw || '').trim();
   if (!s) return '';
@@ -394,13 +411,20 @@ function handleControl(raw) {
       showSysBanner(msg);
       break;
 
-    case 'error':
+    case 'error': {
       // 加入失败只提示，不断开连接：连接本身正常，用户可继续用同一连接重试
-      toast(msg.msg || '操作失败');
+      const failed = msg.msg || '';
+      toast(failed || '操作失败');
       state.pendingJoin = null;
+      // 记错的口令不能一直留着，否则每次点卡片都直接失败、连重输的机会都没有
+      if (state.lastJoinRoomId && /口令|不存在|人数已满/.test(failed)) {
+        savePin(state.lastJoinRoomId, '');
+        state.lastJoinRoomId = '';
+      }
       // 重连后重新鉴权失败（如口令已被管理员修改）：退回大厅，避免停在失效界面
-      if (state.room && /口令|不存在|人数已满/.test(msg.msg || '')) leaveChannel(true);
+      if (state.room && /口令|不存在|人数已满/.test(failed)) leaveChannel(true);
       break;
+    }
 
     case 'pong':
       if (state.pongTimer) { clearTimeout(state.pongTimer); state.pongTimer = null; }
@@ -471,9 +495,15 @@ function pickRoom(room) {
   savePrefs();
 
   if (room.locked) {
+    // 记住过口令就直接进，不再弹窗
+    const saved = getSavedPin(room.id);
+    if (saved) { doJoin(room.id, saved); return; }
+
     state.pendingJoin = { roomId: room.id, roomName: room.name };
     $('#pinTitle').textContent = '「' + room.name + '」需要口令';
     $('#pinInput').value = '';
+    const remember = $('#rememberPin');
+    if (remember) remember.checked = true;
     $('#pinDialog').classList.remove('hidden');
     setTimeout(() => $('#pinInput').focus(), 60);
     return;
@@ -489,6 +519,7 @@ async function doJoin(roomId, pin) {
     return;
   }
   state.pin = pin || '';
+  state.lastJoinRoomId = roomId;   // 口令被拒时据此清掉记错的口令
   send({ t: 'join', room: roomId, name: state.prefs.name, pin: state.pin });
 }
 
@@ -581,18 +612,7 @@ function checkPinLocal(raw) {
   return { ok: true, level };
 }
 
-function renderStrength(pin) {
-  const box = $('#pinStrength');
-  const text = $('#pinStrengthText');
-  if (!pin) {
-    box.classList.remove('show');
-    return;
-  }
-  const verdict = checkPinLocal(pin);
-  box.classList.add('show');
-  box.dataset.level = verdict.level;
-  text.textContent = verdict.reason || (verdict.level === 'strong' ? '强度：强' : verdict.level === 'medium' ? '强度：中' : '强度：弱');
-}
+/* 建房表单已在 1.6.13 移除，原 renderStrength（口令强度提示）随之删除 */
 
 /* ------------------------------------------------------------------ 管理密钥与频道管理 */
 
@@ -1078,6 +1098,24 @@ async function leaveChannel(silent) {
   if (wasInRoom && !silent) toast('已退出频道');
 }
 
+/** 断开连接：退出频道后主动关掉 WebSocket，且不自动重连（大厅的「重新连接」可恢复） */
+async function disconnectAll() {
+  await leaveChannel(true);
+
+  state.manualClose = true;
+  const ws = state.ws;
+  if (ws) {
+    ws.__manual = true;
+    try { ws.close(); } catch (_) { /* ignore */ }
+  }
+  state.ws = null;
+  state.connected = false;
+  if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+  state.reconnectAttempt = 0;
+  updateConnUI();
+  toast('已断开连接');
+}
+
 /* ------------------------------------------------------------------ 事件绑定 */
 
 const player = new AudioPlayer({ sampleRate: 16000, latency: 0.12 });
@@ -1130,12 +1168,18 @@ function bindEvents() {
     const pin = $('#pinInput').value.trim();
     if (!pin) { toast('请输入口令'); return; }
     const pending = state.pendingJoin;
+    const remember = $('#rememberPin');
+    const remembered = !remember || remember.checked;
     $('#pinDialog').classList.add('hidden');
-    if (pending) doJoin(pending.roomId, pin);
+    if (pending) {
+      savePin(pending.roomId, remembered ? pin : '');
+      doJoin(pending.roomId, pin);
+    }
   });
   $('#pinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#pinOk').click(); });
 
   $('#leaveBtn').addEventListener('click', leaveChannel);
+  $('#disconnectBtn').addEventListener('click', disconnectAll);
   $('#reconnectBtn').addEventListener('click', reconnectNow);
 
   $$('.tab').forEach((tab) => {

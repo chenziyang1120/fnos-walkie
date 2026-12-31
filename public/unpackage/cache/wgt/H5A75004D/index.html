@@ -65,6 +65,7 @@
       <h1 id="chanName">频道</h1>
       <p class="muted"><span id="chanOnline">0</span> 人在线 · <span id="connState">连接中</span></p>
     </div>
+    <button id="disconnectBtn" class="conn-retry" type="button" aria-label="断开连接">断开</button>
     <button id="reconnectBtn" class="conn-retry" type="button" aria-label="重新连接">重连</button>
     <button id="settingsBtn" class="icon-btn" type="button" aria-label="设置">⚙</button>
   </header>
@@ -130,6 +131,10 @@
       <input id="pinInput" type="password" maxlength="32" placeholder="输入频道口令" autocomplete="current-password">
       <button id="pinToggle" class="pin-eye" type="button" aria-label="显示口令">👁</button>
     </div>
+    <label class="remember-row">
+      <input id="rememberPin" type="checkbox" checked>
+      <span>记住口令（下次点这个频道直接进）</span>
+    </label>
     <div class="modal-actions">
       <button id="pinCancel" class="ghost-btn" type="button">取消</button>
       <button id="pinOk" class="primary-btn" type="button">进入</button>

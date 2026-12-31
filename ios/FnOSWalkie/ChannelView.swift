@@ -65,26 +65,15 @@ struct ChannelView: View {
                 Text("在线 \(vm.members.count) 人").font(.caption2).foregroundColor(.secondary)
             }
             Spacer()
-            HStack(spacing: 6) {
-                Button {
-                    vm.disconnect()
-                    app.inChannel = false
-                } label: {
-                    Label("断开", systemImage: "wifi.slash")
-                        .font(.subheadline)
-                }
-                .buttonStyle(.bordered)
-
-                Button {
-                    vm.leave()
-                    app.inChannel = false
-                } label: {
-                    Label("退出", systemImage: "rectangle.portrait.and.arrow.right")
-                        .font(.subheadline)
-                }
-                .buttonStyle(.bordered)
-                .tint(.red)
+            Button {
+                vm.leave()
+                app.inChannel = false
+            } label: {
+                Label("退出频道", systemImage: "rectangle.portrait.and.arrow.right")
+                    .font(.subheadline)
             }
+            .buttonStyle(.bordered)
+            .tint(.red)
         }
         .padding(.horizontal, 16)
     }
@@ -242,6 +231,8 @@ final class ChannelViewModel: ObservableObject {
     func start(app: AppState) {
         guard self.app == nil else { return }
         self.app = app
+        // 首页的「断开连接」通过这个钩子真正断开
+        app.disconnectHook = { [weak self] in self?.disconnect() }
 
         client.onJoined = { [weak self] me, members in
             guard let self = self else { return }
@@ -249,6 +240,7 @@ final class ChannelViewModel: ObservableObject {
             self.members = members
             self.joined = true
             self.statusText = "已连接"
+            self.app?.isConnected = true
             AudioEngine.shared.start()
             AudioEngine.shared.onFrame = { [weak self] pcm in
                 self?.client.sendAudio(pcm)
@@ -341,6 +333,8 @@ final class ChannelViewModel: ObservableObject {
         AudioEngine.shared.flush()
         joined = false
         statusText = "已断开"
+        app?.isConnected = false
+        app?.disconnectHook = nil
         stop()
     }
 

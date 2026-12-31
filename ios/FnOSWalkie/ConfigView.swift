@@ -18,6 +18,7 @@ struct ConfigView: View {
     var body: some View {
         NavigationStack {
             Form {
+                connectionSection
                 quickSection
                 reconnectSection
                 serverSection
@@ -101,6 +102,25 @@ struct ConfigView: View {
                 .foregroundColor(.secondary)
         }
         .padding(.vertical, 2)
+    }
+
+    // MARK: 服务器连接
+
+    private var connectionSection: some View {
+        Section(header: Text("服务器连接"),
+                footer: Text(app.isConnected
+                             ? "当前与服务器保持连接。断开后停止收发，需要时点下面的「重新连接」。"
+                             : "当前未连接服务器，进入频道时会自动连接。")) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(app.isConnected ? Color.green : Color.gray.opacity(0.4))
+                    .frame(width: 8, height: 8)
+                Text(app.isConnected ? "已连接" : "未连接")
+                Spacer()
+                Button("断开连接") { app.disconnect() }
+                    .disabled(!app.isConnected)
+            }
+        }
     }
 
     // MARK: 重新连接

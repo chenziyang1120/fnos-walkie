@@ -43,6 +43,16 @@ final class AppState: ObservableObject {
     }
     /// 是否已进入频道
     @Published var inChannel = false
+    /// 与服务器的连接状态（首页显示用；真正断开由 disconnectHook 执行）
+    @Published var isConnected = false
+    /// 频道页注册的断开动作，首页「断开连接」调用它
+    var disconnectHook: (() -> Void)?
+
+    func disconnect() {
+        disconnectHook?()
+        isConnected = false
+        disconnectHook = nil
+    }
     /// 最近进入过的频道，最近的排最前（公共频道不记录）
     @Published var recentRooms: [RecentRoom] = []
 
