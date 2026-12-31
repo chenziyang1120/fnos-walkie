@@ -15,6 +15,13 @@ struct FnOSWalkieApp: App {
     }
 }
 
+/// 最近进入过的频道（本机持久化，用于首页卡片与重新连接）
+struct RecentRoom: Codable, Identifiable, Equatable {
+    var id: String
+    var name: String
+    var pin: String
+}
+
 /// 全局持久化配置（服务器地址、频道、昵称、口令）
 final class AppState: ObservableObject {
     @Published var server: String {
@@ -31,16 +38,49 @@ final class AppState: ObservableObject {
     }
     /// 是否已进入频道
     @Published var inChannel = false
+    /// 最近进入过的频道，最近的排最前（公共频道不记录）
+    @Published var recentRooms: [RecentRoom] = []
 
     init() {
         let d = UserDefaults.standard
         server = d.string(forKey: "server") ?? "http://192.168.1.100:28088"
-        channel = d.string(forKey: "channel") ?? "public"
+        channel = d.string(forKey: "channel") ?? "main"
         nick = d.string(forKey: "nick") ?? ""
         pin = d.string(forKey: "pin") ?? ""
         if nick.isEmpty {
             nick = "iPhone-" + String(Int.random(in: 100...999))
         }
+        recentRooms = AppState.loadRecent()
+    }
+
+    /// 记住进入过的频道；内置公共频道不记录，最多保留 8 条
+    func rememberRoom(id: String, name: String, pin: String) {
+        let trimmed = id.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed != "main" else { return }
+        var list = recentRooms.filter { $0.id != trimmed }
+        list.insert(RecentRoom(id: trimmed, name: name.isEmpty ? trimmed : name, pin: pin), at: 0)
+        if list.count > 8 { list = Array(list.prefix(8)) }
+        recentRooms = list
+        saveRecent()
+    }
+
+    func removeRecentRoom(id: String) {
+        recentRooms.removeAll { $0.id == id }
+        saveRecent()
+    }
+
+    private func saveRecent() {
+        if let data = try? JSONEncoder().encode(recentRooms) {
+            UserDefaults.standard.set(data, forKey: "recentRooms")
+        }
+    }
+
+    private static func loadRecent() -> [RecentRoom] {
+        guard let data = UserDefaults.standard.data(forKey: "recentRooms"),
+              let list = try? JSONDecoder().decode([RecentRoom].self, from: data) else {
+            return []
+        }
+        return list
     }
 }
 

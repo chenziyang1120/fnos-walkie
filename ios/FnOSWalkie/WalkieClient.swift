@@ -28,6 +28,8 @@ final class WalkieClient: NSObject {
     var onText: ((Peer, String) -> Void)?
     var onAudio: ((Data) -> Void)?
     var onError: ((String) -> Void)?
+    /// 进入成功后回传服务端确认的房间 id 与名称（用真实 id 记录最近频道，避免按名字兜底时记错）
+    var onRoom: ((String, String) -> Void)?
     var onClosed: ((String) -> Void)?
 
     private var task: URLSessionWebSocketTask?
@@ -143,6 +145,10 @@ final class WalkieClient: NSObject {
         DispatchQueue.main.async {
             switch t {
             case "joined":
+                if let rd = obj["room"] as? [String: Any],
+                   let rid = rd["id"] as? String, !rid.isEmpty {
+                    self.onRoom?(rid, rd["name"] as? String ?? rid)
+                }
                 let youDict = obj["you"] as? [String: Any] ?? [:]
                 let me = Peer(id: youDict["id"] as? String ?? "",
                               name: youDict["name"] as? String ?? "")
