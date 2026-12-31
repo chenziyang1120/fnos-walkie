@@ -12,15 +12,26 @@ targets:
       - path: FnOSWalkie
     info:
       path: FnOSWalkie/Info.plist
+      properties:
+        CFBundleDisplayName: 对讲机
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSMicrophoneUsageDescription: 按住说话时采集语音，用于频道内对讲
+        NSLocalNetworkUsageDescription: 需要访问局域网内的飞牛 NAS 服务端
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        UIBackgroundModes:
+          - audio
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fnos.walkie
-        MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.6.10"
+        CURRENT_PROJECT_VERSION: "1610"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
-        INFOPLIST_FILE: FnOSWalkie/Info.plist
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "按住说话时采集语音，用于频道内对讲"
-        INFOPLIST_KEY_UIRequiresFullScreen: YES
         CODE_SIGN_STYLE: Automatic

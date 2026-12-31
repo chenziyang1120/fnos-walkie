@@ -6,6 +6,12 @@ struct ConfigView: View {
     @State private var tip: String = ""
     @State private var showPin = false
 
+    private var appVersionText: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        return "v" + v + " (build " + b + ")"
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -57,6 +63,17 @@ struct ConfigView: View {
                 Section(footer: Text("切到其它 App 或锁屏后仍可继续通话（前台服务式后台音频）。本 App 不做被系统杀掉后的来电唤醒。")) {
                     EmptyView()
                 }
+
+                Section {
+                    HStack {
+                        Spacer()
+                        Text(appVersionText)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                        Spacer()
+                    }
+                }
+                .listRowBackground(Color.clear)
             }
             .navigationTitle("飞牛对讲机")
             .navigationBarTitleDisplayMode(.inline)
