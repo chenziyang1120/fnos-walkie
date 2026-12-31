@@ -7,7 +7,7 @@ struct ConfigView: View {
     @State private var showPin = false
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
                 Section(header: Text("服务器")) {
                     TextField("http://NAS_IP:28088", text: $app.server)
@@ -59,8 +59,10 @@ struct ConfigView: View {
                 }
             }
             .navigationTitle("飞牛对讲机")
+            .navigationBarTitleDisplayMode(.inline)
+            .scrollContentBackground(.hidden)
         }
-        .navigationViewStyle(.stack)
+        .background(Color(.systemGroupedBackground).ignoresSafeArea())
     }
 
     private func enter() {

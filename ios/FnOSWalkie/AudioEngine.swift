@@ -19,6 +19,7 @@ final class AudioEngine {
     private var playFormat: AVAudioFormat?
     private var pending = Data()
     private var running = false
+    private var attached = false
 
     private init() {}
 
@@ -55,10 +56,8 @@ final class AudioEngine {
                                       sampleRate: Self.sampleRate,
                                       channels: 1,
                                       interleaved: true),
-              let play = AVAudioFormat(commonFormat: .pcmFormatInt16,
-                                       sampleRate: Self.sampleRate,
-                                       channels: 1,
-                                       interleaved: false) else {
+              let play = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate,
+                                       channels: 1) else {
             NSLog("[Audio] 无法创建 16k 格式")
             return
         }
@@ -73,11 +72,15 @@ final class AudioEngine {
         }
         converter = AVAudioConverter(from: inFormat, to: out)
 
-        // 播放节点
-        engine.attach(playerNode)
-        engine.connect(playerNode, to: engine.mainMixerNode, format: play)
+        // 播放节点：重复 attach 会抛异常，只接一次
+        if !attached {
+            engine.attach(playerNode)
+            engine.connect(playerNode, to: engine.mainMixerNode, format: play)
+            attached = true
+        }
 
-        // 采集
+        // 采集：先清掉可能残留的 tap，否则重复安装会抛异常
+        input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 4096, format: inFormat) { [weak self] buf, _ in
             self?.handleInput(buf)
         }
@@ -98,7 +101,10 @@ final class AudioEngine {
         engine.inputNode.removeTap(onBus: 0)
         playerNode.stop()
         engine.stop()
-        engine.detach(playerNode)
+        if attached {
+            engine.detach(playerNode)
+            attached = false
+        }
         converter = nil
         pending.removeAll()
         // 保持 session 活跃一小会儿，避免刚退出就被系统挂起；真正断连时由系统回收
@@ -155,10 +161,13 @@ final class AudioEngine {
         guard let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
         buf.frameLength = frames
 
+        // playFormat 是 float32，需要把 int16 归一化后写入
         pcm.withUnsafeBytes { raw in
             guard let src = raw.bindMemory(to: Int16.self).baseAddress,
-                  let dst = buf.int16ChannelData?[0] else { return }
-            dst.update(from: src, count: Int(frames))
+                  let dst = buf.floatChannelData?[0] else { return }
+            for i in 0..<Int(frames) {
+                dst[i] = Float(src[i]) / 32768.0
+            }
         }
 
         playerNode.scheduleBuffer(buf, completionHandler: nil)

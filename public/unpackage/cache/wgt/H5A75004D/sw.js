@@ -1,5 +1,5 @@
 /* 飞牛OS 对讲机 Service Worker：静态外壳离线缓存 */
-const CACHE = 'fnos-walkie-v1';
+const CACHE = 'fnos-walkie-v2';
 const SHELL = [
   './',
   './index.html',

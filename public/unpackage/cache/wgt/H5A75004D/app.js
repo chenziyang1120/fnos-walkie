@@ -28,6 +28,8 @@ const state = {
   manualClose: false,
   reconnectAttempt: 0,
   reconnectTimer: null,
+  pongTimer: null,
+  reconnecting: false,
   pingTimer: null,
 
   room: null,
@@ -144,15 +146,19 @@ function isFileContext() {
 function updateConnUI() {
   const pill = $('#serverState');
   const inChannel = !!state.room;
+  const retry = $('#reconnectBtn');
   if (state.connected) {
     pill.textContent = '已连接';
     pill.className = 'pill pill-on';
     if (inChannel) $('#connState').textContent = '已连接';
+    if (retry) retry.classList.remove('offline');
   } else {
     pill.textContent = '未连接';
     pill.className = 'pill pill-off';
     if (inChannel) $('#connState').textContent = '重连中…';
+    if (retry && inChannel) retry.classList.add('offline');
   }
+  if (retry && !state.reconnecting) retry.textContent = '重连';
 }
 
 function ensureConnected() {
@@ -215,7 +221,7 @@ function ensureConnected() {
       }
       updateConnUI();
       player.flush();
-      if (!state.manualClose) scheduleReconnect();
+      if (!state.manualClose && !ws.__manual) scheduleReconnect();
     };
   });
 
@@ -238,13 +244,61 @@ function scheduleReconnect() {
   }, delay);
 }
 
+/** 手动重新连接：打断退避等待，立即重建连接并重新加入当前频道 */
+async function reconnectNow() {
+  if (!state.room || state.reconnecting) return;
+  const btn = $('#reconnectBtn');
+  state.reconnecting = true;
+  if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+  state.reconnectAttempt = 0;
+  if (btn) { btn.disabled = true; btn.textContent = '重连中…'; }
+
+  // 主动关闭旧连接，标记 __manual 避免 onclose 再排一次自动重连
+  const old = state.ws;
+  state.ws = null;
+  state.connected = false;
+  stopPing();
+  if (old) {
+    old.__manual = true;
+    try { old.close(); } catch (_) { /* ignore */ }
+  }
+  player.flush();
+  updateConnUI();
+
+  try {
+    await ensureConnected();
+    send({ t: 'join', room: state.room.id, name: state.prefs.name, pin: state.pin });
+    toast('已重新连接');
+  } catch (err) {
+    toast((err && err.message) || '重连失败');
+    scheduleReconnect();      // 失败后交回自动重连继续退避重试
+  } finally {
+    state.reconnecting = false;
+    if (btn) btn.disabled = false;
+    updateConnUI();
+  }
+}
+
 function startPing() {
   stopPing();
-  state.pingTimer = setInterval(() => send({ t: 'ping' }), 20000);
+  // 每 20s 心跳一次；10s 内收不到 pong 说明连接已死（切网、NAT 超时后常见，
+  // 此时 readyState 仍是 OPEN，不会自己触发 onclose），主动关闭以走重连流程
+  state.pingTimer = setInterval(() => {
+    if (!state.ws || state.ws.readyState !== 1) return;
+    send({ t: 'ping' });
+    if (state.pongTimer) clearTimeout(state.pongTimer);
+    state.pongTimer = setTimeout(() => {
+      state.pongTimer = null;
+      if (state.ws && state.ws.readyState === 1) {
+        try { state.ws.close(); } catch (_) { /* ignore */ }
+      }
+    }, 10000);
+  }, 20000);
 }
 
 function stopPing() {
   if (state.pingTimer) { clearInterval(state.pingTimer); state.pingTimer = null; }
+  if (state.pongTimer) { clearTimeout(state.pongTimer); state.pongTimer = null; }
 }
 
 function send(obj) {
@@ -338,6 +392,7 @@ function handleControl(raw) {
       break;
 
     case 'pong':
+      if (state.pongTimer) { clearTimeout(state.pongTimer); state.pongTimer = null; }
       break;
 
     default:
@@ -1053,6 +1108,7 @@ function bindEvents() {
   $('#pinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#pinOk').click(); });
 
   $('#leaveBtn').addEventListener('click', leaveChannel);
+  $('#reconnectBtn').addEventListener('click', reconnectNow);
 
   $$('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
