@@ -252,7 +252,8 @@ class Hub {
         return this.sendError(conn, '尝试次数过多，请 ' + Math.max(1, Math.ceil(state.waitMs / 60000)) + ' 分钟后再试');
       }
 
-      const room = this.store.get(roomId);
+      // 先按 ID 精确匹配；再按频道名兜底（原生端会把用户手输的频道名当 ID 发过来）
+      const room = this.store.get(roomId) || this.store.findByName(roomId);
 
       // 2) 房间不存在：照样消耗一次慢哈希并计入失败，响应与口令错误完全一致，防止枚举
       if (!room) {

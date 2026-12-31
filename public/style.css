@@ -165,6 +165,7 @@ input:-webkit-autofill:focus {
   margin: 22px 0 10px;
 }
 .section-head h2 { font-size: 13px; font-weight: 600; color: var(--text-dim); margin: 0; letter-spacing: .5px; }
+.head-actions { display: flex; align-items: center; gap: 8px; }
 
 .room-list { display: flex; flex-direction: column; gap: 10px; }
 

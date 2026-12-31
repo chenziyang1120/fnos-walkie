@@ -228,6 +228,19 @@ function createRequestHandler(ctx) {
         });
       }
 
+      // ---- 管理员口令校验（管理页 admin.html 登录用；只验口令，不发任何数据）
+      if (pathname === '/api/admin/check' && req.method === 'POST') {
+        const body = await readJson(req);
+        if (!hasAdminPin()) {
+          return sendJson(res, 403, { ok: false, error: '服务端未配置管理员口令（ADMIN_PIN）' });
+        }
+        if (!isAdmin(body)) {
+          log('[http] 管理口令校验失败 ip=' + ip);
+          return sendJson(res, 401, { ok: false, error: '管理员口令不正确' });
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+
       if (pathname === '/api/rooms' && req.method === 'GET') {
         return sendJson(res, 200, { rooms: store.list() });
       }
@@ -239,7 +252,13 @@ function createRequestHandler(ctx) {
           return sendJson(res, 429, { ok: false, error: '创建太频繁，请稍后再试' });
         }
         const body = await readJson(req);
-        if (hasAdminPin() && !isAdmin(body)) {
+        // 建房只由管理员发起：前端已不提供建房入口，这里必须强制鉴权
+        // 未配置 ADMIN_PIN 时接口直接关闭，避免“没配管理员=谁都能建”的漏洞
+        if (!hasAdminPin()) {
+          log('[http] 建房被拒：未配置 ADMIN_PIN ip=' + ip);
+          return sendJson(res, 403, { ok: false, error: '服务端未配置管理员口令（ADMIN_PIN），无法创建频道' });
+        }
+        if (!isAdmin(body)) {
           log('[http] 建房缺少管理员口令 ip=' + ip);
           return sendJson(res, 403, { ok: false, error: '需要管理员口令才能创建频道' });
         }

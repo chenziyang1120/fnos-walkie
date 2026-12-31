@@ -123,6 +123,20 @@ class RoomStore {
   }
 
   /**
+   * 按显示名找频道（去空白、忽略大小写）。
+   * 网页端从 /api/rooms 拿到 id 再 join 不会踩坑；原生端手输频道名容易把名字当 id 发过来，
+   * 这里兜底一次，避免明明存在却提示「房间不存在」。
+   */
+  findByName(name) {
+    const target = String(name == null ? '' : name).trim().toLowerCase();
+    if (!target) return null;
+    for (const room of this.rooms.values()) {
+      if (String(room.name || '').trim().toLowerCase() === target) return room;
+    }
+    return null;
+  }
+
+  /**
    * 创建频道。
    * @param {string} name 频道名
    * @param {string} pin  明文口令，可空（受 REQUIRE_PIN 策略约束）

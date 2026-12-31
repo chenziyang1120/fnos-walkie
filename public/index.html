@@ -45,24 +45,14 @@
 
     <div class="section-head">
       <h2>选择频道</h2>
-      <button id="refreshRooms" class="ghost-btn" type="button">刷新</button>
+      <div class="head-actions">
+        <button id="lobbyReconnect" class="ghost-btn" type="button">重新连接</button>
+        <button id="refreshRooms" class="ghost-btn" type="button">刷新</button>
+      </div>
     </div>
     <div id="roomList" class="room-list"></div>
 
-    <div class="section-head">
-      <h2>新建频道</h2>
-    </div>
-    <div class="create-room">
-      <input id="newRoomName" type="text" maxlength="24" placeholder="频道名称，如：施工队">
-      <div class="pin-field">
-        <input id="newRoomPin" type="password" maxlength="32" placeholder="频道口令（至少 6 位，可留空）" autocomplete="new-password">
-        <button id="newRoomPinToggle" class="pin-eye" type="button" aria-label="显示口令">👁</button>
-      </div>
-      <div id="pinStrength" class="pin-strength"><i></i><span id="pinStrengthText">口令越复杂越安全</span></div>
-      <input id="adminPinInput" type="password" maxlength="64" placeholder="管理员口令（服务端开启时填写）" class="hidden" autocomplete="off">
-      <button id="createRoomBtn" class="primary-btn" type="button">创建频道</button>
-    </div>
-
+    <p class="hint">频道由管理员创建。需要新频道请联系管理员，创建后在列表里刷新即可看到。</p>
     <p class="hint">提示：把本页「添加到主屏幕」即可像 App 一样使用。</p>
   </div>
 </section>

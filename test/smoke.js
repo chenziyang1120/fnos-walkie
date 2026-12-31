@@ -12,6 +12,7 @@ const path = require('node:path');
 const WebSocket = require('ws');
 
 const SERVER_ENTRY = path.join(__dirname, '..', 'server', 'index.js');
+const ADMIN_PIN = 'Test-Admin-2026';
 const results = [];
 
 function record(pass, name, detail) {
@@ -42,7 +43,7 @@ function startServer(options = {}) {
       fs.writeFileSync(path.join(dataDir, 'rooms.json'), JSON.stringify(options.seed), 'utf8');
     }
     const proc = spawn(process.execPath, [SERVER_ENTRY], {
-      env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir },
+      env: { ...process.env, PORT: '0', HOST: '127.0.0.1', DATA_DIR: dataDir, ADMIN_PIN },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '';
@@ -188,7 +189,7 @@ async function main() {
     const res = await fetch(httpBase + '/api/rooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: '测试频道', pin: 'Walkie-2026' }),
+      body: JSON.stringify({ name: '测试频道', pin: 'Walkie-2026', adminPin: ADMIN_PIN }),
     });
     const body = await res.json();
     assert(body.ok === true, JSON.stringify(body));
@@ -341,7 +342,7 @@ async function main() {
     const res = await fetch(httpBase + '/api/rooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: '弱口令频道', pin: '123456' }),
+      body: JSON.stringify({ name: '弱口令频道', pin: '123456', adminPin: ADMIN_PIN }),
     });
     const body = await res.json();
     assert(res.status === 400 && body.ok === false, '应拒绝，实际 ' + res.status + ' ' + JSON.stringify(body));
@@ -351,7 +352,7 @@ async function main() {
     const res = await fetch(httpBase + '/api/rooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: '短口令频道', pin: '1234' }),
+      body: JSON.stringify({ name: '短口令频道', pin: '1234', adminPin: ADMIN_PIN }),
     });
     const body = await res.json();
     assert(res.status === 400, '应拒绝，实际 ' + res.status);
@@ -443,7 +444,7 @@ async function main() {
       const created = await (await fetch(http2 + '/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: '封禁测试', pin: 'Walkie-2026' }),
+        body: JSON.stringify({ name: '封禁测试', pin: 'Walkie-2026', adminPin: ADMIN_PIN }),
       })).json();
       assert(created.ok, JSON.stringify(created));
 

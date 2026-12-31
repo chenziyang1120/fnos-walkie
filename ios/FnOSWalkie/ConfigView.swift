@@ -25,9 +25,11 @@ struct ConfigView: View {
                 }
 
                 Section(header: Text("频道")) {
-                    TextField("频道 ID，如 public", text: $app.channel)
+                    TextField("频道名或频道 ID，如 DM112021", text: $app.channel)
                         .autocapitalization(.none)
                         .disableAutocorrection(true)
+                    Text("填频道名或频道 ID 都能进；不确定就在网页端大厅卡片上看名字")
+                        .font(.caption2).foregroundColor(.secondary)
                     HStack {
                         if showPin {
                             TextField("频道口令（无口令可留空）", text: $app.pin)
