@@ -1,0 +1,5 @@
+// 顶层构建脚本：只声明插件版本，不在这里加依赖
+plugins {
+    id("com.android.application") version "8.1.4" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.10" apply false
+}

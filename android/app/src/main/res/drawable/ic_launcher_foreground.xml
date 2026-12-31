@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 话筒胶囊 -->
+    <path
+        android:fillColor="#2EE6A8"
+        android:pathData="M54,26 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path
+        android:fillColor="#2EE6A8"
+        android:pathData="M45,32 L63,32 L63,56 L45,56 Z" />
+    <path
+        android:fillColor="#2EE6A8"
+        android:pathData="M54,65 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <!-- 支架 -->
+    <path
+        android:strokeColor="#E8EEFC"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M36,52 a18,18 0 0,0 36,0" />
+    <path
+        android:fillColor="#E8EEFC"
+        android:pathData="M52,70 L56,70 L56,82 L52,82 Z" />
+    <path
+        android:fillColor="#E8EEFC"
+        android:pathData="M40,82 L68,82 L68,86 L40,86 Z" />
+</vector>

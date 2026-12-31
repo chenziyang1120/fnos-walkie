@@ -1,0 +1,10 @@
+node_modules
+data
+certs
+android
+test
+tools
+.git
+*.log
+*.zip
+README.md

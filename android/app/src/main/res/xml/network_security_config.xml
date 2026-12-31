@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+      默认只信任系统 CA（公网域名 + Let's Encrypt 证书可直接工作）。
+      额外信任 user 证书，方便你把自建 CA 装进手机后也能连内部 HTTPS。
+      要临时用 http:// 局域网调试，把下面 domain-config 的注释打开并填你的 NAS 地址。
+    -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+
+    <!--
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">192.168.1.10</domain>
+    </domain-config>
+    -->
+</network-security-config>

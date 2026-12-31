@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">飞牛对讲</string>
+    <string name="label_server">服务器地址</string>
+    <string name="hint_server">walkie.example.com 或 wss://walkie.example.com/ws</string>
+    <string name="label_room">频道 ID</string>
+    <string name="hint_room">main 或创建频道时生成的 ID</string>
+    <string name="label_name">我的昵称</string>
+    <string name="hint_name">例如：一号位</string>
+    <string name="label_pin">频道口令</string>
+    <string name="hint_pin">没有口令可留空</string>
+    <string name="action_start">开启悬浮窗对讲</string>
+    <string name="action_stop">关闭悬浮窗</string>
+    <string name="status_idle">未连接</string>
+    <string name="notif_channel">对讲服务</string>
+    <string name="notif_title">对讲进行中</string>
+    <string name="notif_text">悬浮球可拖动，按住说话</string>
+</resources>

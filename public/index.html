@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="对讲机">
+<meta name="description" content="飞牛OS 对讲机 —— 以 NAS 为服务端的 PTT 语音对讲">
+<title>对讲机 · 飞牛OS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<!-- iOS App 壳引导：iOS 的 file:// 不能录音，这里会引导到 HTTPS 服务器 -->
+<script src="ios-boot.js"></script>
+</head>
+<body>
+
+<!-- 非安全上下文告警 -->
+<div id="insecureBanner" class="banner hidden">
+  当前页面不是 HTTPS，浏览器会拒绝麦克风权限。请改用 <b>https://</b> 访问（方法见 README）。
+</div>
+
+<!-- ===================== 大厅 ===================== -->
+<section id="lobby" class="screen">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <h1>对讲机</h1>
+        <p class="muted">飞牛OS · NAS 语音对讲</p>
+      </div>
+    </div>
+    <span id="serverState" class="pill pill-off">未连接</span>
+  </header>
+
+  <div class="lobby-body">
+    <label class="field">
+      <span class="field-label">我的昵称</span>
+      <input id="nameInput" type="text" maxlength="16" placeholder="例如：一号位" autocomplete="nickname">
+    </label>
+
+    <div class="section-head">
+      <h2>选择频道</h2>
+      <button id="refreshRooms" class="ghost-btn" type="button">刷新</button>
+    </div>
+    <div id="roomList" class="room-list"></div>
+
+    <div class="section-head">
+      <h2>新建频道</h2>
+    </div>
+    <div class="create-room">
+      <input id="newRoomName" type="text" maxlength="24" placeholder="频道名称，如：施工队">
+      <div class="pin-field">
+        <input id="newRoomPin" type="password" maxlength="32" placeholder="频道口令（至少 6 位，可留空）" autocomplete="new-password">
+        <button id="newRoomPinToggle" class="pin-eye" type="button" aria-label="显示口令">👁</button>
+      </div>
+      <div id="pinStrength" class="pin-strength"><i></i><span id="pinStrengthText">口令越复杂越安全</span></div>
+      <input id="adminPinInput" type="password" maxlength="64" placeholder="管理员口令（服务端开启时填写）" class="hidden" autocomplete="off">
+      <button id="createRoomBtn" class="primary-btn" type="button">创建频道</button>
+    </div>
+
+    <p class="hint">提示：把本页「添加到主屏幕」即可像 App 一样使用。</p>
+  </div>
+</section>
+
+<!-- ===================== 频道内 ===================== -->
+<section id="channel" class="screen hidden">
+  <header class="topbar">
+    <button id="leaveBtn" class="icon-btn" type="button" aria-label="退出频道">‹</button>
+    <div class="chan-title">
+      <h1 id="chanName">频道</h1>
+      <p class="muted"><span id="chanOnline">0</span> 人在线 · <span id="connState">连接中</span></p>
+    </div>
+    <button id="reconnectBtn" class="conn-retry" type="button" aria-label="重新连接">重连</button>
+    <button id="settingsBtn" class="icon-btn" type="button" aria-label="设置">⚙</button>
+  </header>
+
+  <div id="sysBanner" class="sys-banner hidden"></div>
+
+  <div id="talkerBar" class="talker-bar">
+    <span class="wave"><i></i><i></i><i></i><i></i></span>
+    <span id="talkerText">频道空闲</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="members" type="button">成员 <span id="memberCount">0</span></button>
+    <button class="tab" data-tab="chat" type="button">消息</button>
+  </div>
+
+  <div class="tab-panel" id="tab-members">
+    <ul id="memberList" class="member-list"></ul>
+  </div>
+
+  <div class="tab-panel hidden" id="tab-chat">
+    <div id="chatList" class="chat-list"></div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" type="text" maxlength="500" placeholder="发送文字消息…" autocomplete="off">
+      <button type="submit" class="primary-btn">发送</button>
+    </form>
+  </div>
+
+  <footer class="ptt-bar">
+    <div id="pttHint" class="ptt-hint">按住下方按钮说话</div>
+    <button id="pttBtn" class="ptt-btn" type="button">
+      <span class="ptt-inner">
+        <span class="ptt-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+            <path d="M5 11a7 7 0 0 0 14 0"></path>
+            <path d="M12 18v3"></path>
+          </svg>
+        </span>
+        <span id="pttLabel" class="ptt-label">按住说话</span>
+      </span>
+    </button>
+    <div id="pttSub" class="ptt-sub">松开结束</div>
+  </footer>
+</section>
+
+<!-- 页面内浮动 PTT 球（可拖动，切到其它 App 后不保留，系统级悬浮窗请用 Android App） -->
+<button id="floatPtt" class="float-ptt hidden" type="button" aria-label="按住说话">
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+    <path d="M5 11a7 7 0 0 0 14 0"></path>
+    <path d="M12 18v3"></path>
+  </svg>
+</button>
+
+<!-- ===================== 口令弹窗 ===================== -->
+<div id="pinDialog" class="modal hidden">
+  <div class="modal-card">
+    <h3 id="pinTitle">该频道需要口令</h3>
+    <div class="pin-field">
+      <input id="pinInput" type="password" maxlength="32" placeholder="输入频道口令" autocomplete="current-password">
+      <button id="pinToggle" class="pin-eye" type="button" aria-label="显示口令">👁</button>
+    </div>
+    <div class="modal-actions">
+      <button id="pinCancel" class="ghost-btn" type="button">取消</button>
+      <button id="pinOk" class="primary-btn" type="button">进入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 设置弹窗 ===================== -->
+<div id="settingsDialog" class="modal hidden">
+  <div class="modal-card">
+    <h3>设置</h3>
+    <label class="switch-row">
+      <span>播放音量</span>
+      <input id="volumeRange" type="range" min="0" max="100" value="100">
+    </label>
+    <label class="switch-row">
+      <span>触感反馈</span>
+      <input id="vibrateToggle" type="checkbox" checked>
+    </label>
+    <label class="switch-row">
+      <span>保持屏幕常亮</span>
+      <input id="wakeLockToggle" type="checkbox" checked>
+    </label>
+    <div class="server-block">
+      <span class="field-label">服务器地址（App 内或免 HTTPS 时填写）</span>
+      <input id="serverUrlInput" type="text" placeholder="http://192.168.1.10:28088" autocomplete="off">
+      <div class="server-actions">
+        <button id="serverSaveBtn" class="ghost-btn" type="button">保存并重连</button>
+        <button id="selfCheckBtn" class="ghost-btn" type="button">环境自检</button>
+      </div>
+      <pre id="selfCheckOut" class="selfcheck-out hidden"></pre>
+    </div>
+
+    <p class="hint" id="aboutText">飞牛OS 对讲机</p>
+    <div class="modal-actions">
+      <button id="settingsClose" class="primary-btn" type="button">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 频道管理 ===================== -->
+<div id="roomManageDialog" class="modal hidden">
+  <div class="modal-card">
+    <h3 id="manageTitle">频道管理</h3>
+    <p class="hint" id="manageHint">管理密钥只在本机保存，换设备需手动粘贴。</p>
+    <input id="ownerKeyInput" type="text" maxlength="64" placeholder="管理密钥（64 位十六进制）" autocomplete="off">
+    <div class="pin-field">
+      <input id="managePinInput" type="password" maxlength="32" placeholder="新口令（至少 6 位）" autocomplete="new-password">
+      <button id="managePinToggle" class="pin-eye" type="button" aria-label="显示口令">👁</button>
+    </div>
+    <div class="modal-actions">
+      <button id="manageClose" class="ghost-btn" type="button">关闭</button>
+      <button id="manageSave" class="primary-btn" type="button">保存口令</button>
+    </div>
+    <button id="manageDelete" class="danger-btn" type="button">删除该频道</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- 普通脚本按顺序加载：这样 HBuilderX 打包的 App 在 file:// 下也能运行 -->
+<script src="audio-capture.js"></script>
+<script src="audio-player.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

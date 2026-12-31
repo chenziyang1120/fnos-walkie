@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="飞牛对讲"
+            android:textColor="@color/text"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="系统级悬浮球 · 按住说话"
+            android:textColor="@color/text_dim"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="@string/label_server"
+            android:textColor="@color/text_dim"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/editServer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="@string/hint_server"
+            android:inputType="textUri"
+            android:maxLines="1"
+            android:backgroundTint="@color/accent"
+            android:textColor="@color/text"
+            android:textColorHint="#5B6B88"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/label_room"
+            android:textColor="@color/text_dim"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/editRoom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="@string/hint_room"
+            android:inputType="text"
+            android:maxLines="1"
+            android:backgroundTint="@color/accent"
+            android:textColor="@color/text"
+            android:textColorHint="#5B6B88"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/label_name"
+            android:textColor="@color/text_dim"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/editName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="@string/hint_name"
+            android:inputType="text"
+            android:maxLength="16"
+            android:maxLines="1"
+            android:backgroundTint="@color/accent"
+            android:textColor="@color/text"
+            android:textColorHint="#5B6B88"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/label_pin"
+            android:textColor="@color/text_dim"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/editPin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="@string/hint_pin"
+            android:inputType="textPassword"
+            android:maxLines="1"
+            android:backgroundTint="@color/accent"
+            android:textColor="@color/text"
+            android:textColorHint="#5B6B88"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btnStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="@string/action_start"
+            android:textColor="#062218"
+            android:backgroundTint="@color/accent" />
+
+        <TextView
+            android:id="@+id/textStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/status_idle"
+            android:textColor="@color/text_dim"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:lineSpacingExtra="5dp"
+            android:text="使用说明：\n· 首次使用需依次授予「录音」「通知」「悬浮窗」权限\n· 悬浮球出现在任何界面之上，按住说话、松手收听\n· 拖动可移动位置，双击回到本页\n· 通知栏可随时停止对讲"
+            android:textColor="#5B6B88"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,68 @@
+{
+  "@platforms": ["android", "iPhone", "iPad"],
+  "id": "",
+  "name": "飞牛对讲",
+  "version": { "name": "1.0.0", "code": "100" },
+  "description": "飞牛OS 对讲机客户端（Android 本地页面运行；iOS 因系统限制需跳转 HTTPS 服务器）",
+  "launch_path": "index.html",
+  "developer": { "name": "", "email": "", "url": "" },
+  "permissions": {
+    "Audio": { "description": "按住说话录音" },
+    "Storage": { "description": "保存本机配置与服务器地址" }
+  },
+  "plus": {
+    "runmode": "liberate",
+    "splashscreen": { "autoclose": true, "waiting": true },
+    "popGesture": "close",
+    "distribute": {
+      "google": {
+        "packagename": "com.fnos.walkie",
+        "minSdkVersion": 21,
+        "targetSdkVersion": 30,
+        "permissions": [
+          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+          "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
+          "<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>",
+          "<uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\"/>",
+          "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
+          "<uses-permission android:name=\"android.permission.CHANGE_NETWORK_STATE\"/>"
+        ]
+      },
+      "apple": {
+        "appid": "com.fnos.walkie",
+        "devices": "all",
+        "mobileprovision": "",
+        "p12": "",
+        "password": "",
+        "frameworks": [],
+        "privacyDescription": {
+          "NSMicrophoneUsageDescription": "按住说话时采集语音，用于频道内对讲",
+          "NSCameraUsageDescription": "",
+          "NSPhotoLibraryUsageDescription": ""
+        }
+      },
+      "icons": {
+        "android": {
+          "mdpi": "icons/set/icon-48.png",
+          "hdpi": "icons/set/icon-72.png",
+          "xhdpi": "icons/set/icon-96.png",
+          "xxhdpi": "icons/set/icon-144.png",
+          "xxxhdpi": "icons/set/icon-192.png"
+        },
+        "ios": {
+          "appstore": "icons/set/icon-1024.png",
+          "iphone": {
+            "app@2x": "icons/set/icon-120.png",
+            "app@3x": "icons/set/icon-180.png",
+            "spotlight@2x": "icons/set/icon-80.png",
+            "spotlight@3x": "icons/set/icon-120.png",
+            "settings@2x": "icons/set/icon-58.png",
+            "settings@3x": "icons/set/icon-87.png",
+            "notification@2x": "icons/set/icon-40.png",
+            "notification@3x": "icons/set/icon-60.png"
+          }
+        }
+      }
+    }
+  }
+}

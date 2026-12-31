@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="对讲机">
+  <title>飞牛对讲机</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#09111e"/>
+      <stop offset="1" stop-color="#163454"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="0.70" cy="0.26" r="0.46">
+      <stop offset="0" stop-color="#2ee6a8" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#2ee6a8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="0.26" cy="0.88" r="0.40">
+      <stop offset="0" stop-color="#286eff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#286eff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#g1)"/>
+  <rect width="1024" height="1024" fill="url(#g2)"/>
+
+  <g filter="url(#sh)">
+    <!-- 天线 -->
+    <rect x="578" y="132" width="34" height="168" rx="17" fill="#2ee6a8"/>
+    <!-- 机身 -->
+    <rect x="300" y="282" width="356" height="530" rx="92" fill="#2ee6a8"/>
+    <!-- 屏幕面板 -->
+    <rect x="330" y="312" width="296" height="162" rx="36" fill="#0c2834"/>
+    <rect x="360" y="348" width="110" height="18" rx="9" fill="#26686e"/>
+    <rect x="360" y="392" width="174" height="18" rx="9" fill="#26686e"/>
+    <!-- 侧键 -->
+    <rect x="292" y="486" width="20" height="132" rx="10" fill="#17b284"/>
+    <!-- 喇叭格栅 -->
+    <rect x="356" y="604" width="244" height="24" rx="12" fill="#091a22"/>
+    <rect x="356" y="662" width="244" height="24" rx="12" fill="#091a22"/>
+    <rect x="356" y="720" width="244" height="24" rx="12" fill="#091a22"/>
+  </g>
+
+  <!-- 声波：120° 扇面，由内到外逐道变淡 -->
+  <g fill="none" stroke="#2ee6a8" stroke-linecap="round">
+    <path d="M816.2 461.6 A84 84 0 0 1 816.2 586.4" stroke-width="20" stroke-opacity="0.94"/>
+    <path d="M849.7 424.4 A134 134 0 0 1 849.7 623.6" stroke-width="20" stroke-opacity="0.66"/>
+    <path d="M883.1 387.3 A184 184 0 0 1 883.1 660.7" stroke-width="20" stroke-opacity="0.38"/>
+  </g>
+
+  <!-- 天线顶灯 -->
+  <circle cx="613" cy="119" r="23" fill="#f4f8ff"/>
+</svg>

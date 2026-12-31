@@ -1,0 +1,19 @@
+{
+  "name": "fnos-walkie",
+  "version": "1.6.5",
+  "private": true,
+  "description": "飞牛OS 对讲机：以 fnOS 为服务端、手机浏览器即开即用的 PTT 语音对讲系统",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node test/smoke.js",
+    "cert": "bash deploy/gen-cert.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

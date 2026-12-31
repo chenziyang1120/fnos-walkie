@@ -1,0 +1,37 @@
+# ---------------------------------------------------------------------------
+# 公网 HTTPS 反向代理（Caddy 版，最省事：自动申请并续期 Let's Encrypt 证书）
+#
+#   1. 把域名 A 记录指向你的公网 IP
+#   2. 路由器把 80/443 映射到 NAS 的 28088（或先把 443 映射到 NAS 443）
+#   3. 安装 caddy 后：caddy run --config deploy/Caddyfile
+#
+# Caddy 会自动处理 WebSocket 的 Upgrade 头，不需要额外配置。
+# ---------------------------------------------------------------------------
+
+{
+	# 换成你的邮箱，证书到期提醒与 ACME 注册需要
+	email you@example.com
+}
+
+walkie.example.com {
+	encode gzip
+
+	# 后端是容器里的 walkie 服务（这里是 NAS 本机 28088）
+	reverse_proxy 127.0.0.1:28088 {
+		# 让服务端能拿到真实客户端 IP（配合服务端 TRUST_PROXY=1）
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+
+		# 语音是长连接，放宽读写超时
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

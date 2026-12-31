@@ -1,0 +1,41 @@
+# 飞牛OS（fnOS）Docker Compose 部署
+#
+#   docker compose up -d --build
+#
+# 端口说明：28088 = HTTP；若 ./certs 下存在 server.crt / server.key，同一端口自动切换为 HTTPS。
+# 建议先执行  bash deploy/gen-cert.sh  生成证书，再用 https://<NAS地址>:28088 访问。
+
+services:
+  fnos-walkie:
+    build:
+      context: .
+      # 国内网络拉不到 node:20-alpine 时，把 BASE_IMAGE 换成可达地址再重新构建
+      args:
+        BASE_IMAGE: node:20-alpine
+        NPM_REGISTRY: https://registry.npmmirror.com
+    image: fnos-walkie:1.5.0
+    container_name: fnos-walkie
+    restart: unless-stopped
+    ports:
+      - "28088:28088"
+    environment:
+      - PORT=28088
+      - HOST=0.0.0.0
+      - DATA_DIR=/data
+      - TLS_CERT=/certs/server.crt
+      - TLS_KEY=/certs/server.key
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./data:/data          # 频道配置持久化
+      - ./certs:/certs:ro     # 证书目录（只读）
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:28088/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
