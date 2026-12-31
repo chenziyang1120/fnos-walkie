@@ -538,3 +538,10 @@ input:-webkit-autofill:focus {
   background: rgba(255, 176, 32, .12);
 }
 .conn-retry:disabled { opacity: .55; cursor: default; }
+
+.remember-row {
+  display: flex; align-items: center; gap: 8px;
+  margin: 2px 0 14px; font-size: 13px; color: var(--text-dim);
+  cursor: pointer; user-select: none;
+}
+.remember-row input { width: auto; flex: 0 0 auto; accent-color: #2ee6a8; }

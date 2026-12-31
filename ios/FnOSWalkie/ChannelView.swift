@@ -65,15 +65,26 @@ struct ChannelView: View {
                 Text("在线 \(vm.members.count) 人").font(.caption2).foregroundColor(.secondary)
             }
             Spacer()
-            Button {
-                vm.leave()
-                app.inChannel = false
-            } label: {
-                Label("退出频道", systemImage: "rectangle.portrait.and.arrow.right")
-                    .font(.subheadline)
+            HStack(spacing: 6) {
+                Button {
+                    vm.disconnect()
+                    app.inChannel = false
+                } label: {
+                    Label("断开", systemImage: "wifi.slash")
+                        .font(.subheadline)
+                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    vm.leave()
+                    app.inChannel = false
+                } label: {
+                    Label("退出", systemImage: "rectangle.portrait.and.arrow.right")
+                        .font(.subheadline)
+                }
+                .buttonStyle(.bordered)
+                .tint(.red)
             }
-            .buttonStyle(.bordered)
-            .tint(.red)
         }
         .padding(.horizontal, 16)
     }
@@ -319,6 +330,17 @@ final class ChannelViewModel: ObservableObject {
         AudioEngine.shared.flush()
         if joined { client.leave() }
         joined = false
+        stop()
+    }
+
+    /// 断开连接：不发 leave，直接关掉 WebSocket 并停掉音频，比「退出频道」更彻底
+    func disconnect() {
+        pressing = false
+        AudioEngine.shared.onFrame = nil
+        AudioEngine.shared.stop()
+        AudioEngine.shared.flush()
+        joined = false
+        statusText = "已断开"
         stop()
     }
 
