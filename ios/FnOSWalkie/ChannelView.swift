@@ -1,11 +1,14 @@
 import SwiftUI
 import AVFoundation
 
-/// 频道内页面：成员、说话者、消息、按住说话、退出
+/// 频道内页面：顶部状态 + 「说话 / 消息」两个 Tab
+/// 说话页：成员条 + 圆形按住说话按钮；消息页：消息列表 + 输入框
 struct ChannelView: View {
     @EnvironmentObject var app: AppState
     @StateObject private var vm = ChannelViewModel()
     @State private var draft = ""
+    /// 0 = 说话，1 = 消息
+    @State private var tab = 0
 
     var body: some View {
         VStack(spacing: 10) {
@@ -24,23 +27,28 @@ struct ChannelView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
-            // 谁的麦
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(vm.talker == nil ? Color.gray.opacity(0.4) : Color.green)
-                    .frame(width: 8, height: 8)
-                Text(vm.talker.map { "\($0.name) 正在说话" } ?? "当前无人说话")
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                Spacer()
-                Text(vm.statusText).font(.caption2).foregroundColor(.secondary)
+            talkerBar
+
+            Picker("", selection: $tab) {
+                Text("说话").tag(0)
+                Text("消息").tag(1)
             }
+            .pickerStyle(.segmented)
             .padding(.horizontal, 16)
 
-            membersBar
-            messageList
-            composer
-            pttButton
+            if tab == 0 {
+                membersBar
+                Spacer(minLength: 0)
+                pttButton
+                Spacer(minLength: 0)
+                Text("按住圆钮说话，松开发送")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .padding(.bottom, 16)
+            } else {
+                messageList
+                composer
+            }
         }
         .padding(.top, 8)
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
@@ -66,6 +74,21 @@ struct ChannelView: View {
             }
             .buttonStyle(.bordered)
             .tint(.red)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    /// 谁在说话：自己说话时也显示自己的名字（服务端不再回推给自己的 talker 事件，本地补上）
+    private var talkerBar: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(vm.talker == nil ? Color.gray.opacity(0.4) : Color.green)
+                .frame(width: 8, height: 8)
+            Text(vm.talkerText)
+                .font(.footnote)
+                .foregroundColor(vm.talker == nil ? .secondary : .primary)
+            Spacer()
+            Text(vm.statusText).font(.caption2).foregroundColor(.secondary)
         }
         .padding(.horizontal, 16)
     }
@@ -146,27 +169,34 @@ struct ChannelView: View {
             .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
-    // MARK: 按住说话
+    // MARK: 按住说话（圆形）
 
     private var pttButton: some View {
-        Text(vm.pressing ? "松开结束" : "按住说话")
-            .font(.headline)
+        ZStack {
+            Circle()
+                .fill(vm.pressing ? Color.green : Color.blue)
+                .frame(width: 150, height: 150)
+                .shadow(color: (vm.pressing ? Color.green : Color.blue).opacity(0.35), radius: 16, y: 6)
+            VStack(spacing: 8) {
+                Image(systemName: vm.pressing ? "waveform" : "mic.fill")
+                    .font(.system(size: 32, weight: .semibold))
+                Text(vm.pressing ? "松开结束" : "按住说话")
+                    .font(.headline)
+            }
             .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 64)
-            .background(vm.pressing ? Color.green : Color.blue)
-            .cornerRadius(18)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        if !vm.pressing { vm.beginTalk() }
-                    }
-                    .onEnded { _ in vm.endTalk() }
-            )
+        }
+        .scaleEffect(vm.pressing ? 1.06 : 1.0)
+        .animation(.easeOut(duration: 0.12), value: vm.pressing)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    if !vm.pressing { vm.beginTalk() }
+                }
+                .onEnded { _ in vm.endTalk() }
+        )
     }
 }
 
@@ -185,6 +215,12 @@ final class ChannelViewModel: ObservableObject {
     @Published var pressing = false
     @Published var banner: Banner?
     @Published var statusText = "连接中…"
+
+    /// 说话者提示文案：自己说话时也显示名字，而不是「当前无人说话」
+    var talkerText: String {
+        guard let t = talker else { return "当前无人说话" }
+        return "\(t.name) 正在说话"
+    }
 
     private let client = WalkieClient()
     private var app: AppState?
@@ -232,6 +268,9 @@ final class ChannelViewModel: ObservableObject {
         }
         client.onError = { [weak self] msg in
             guard let self = self else { return }
+            // 没抢到发言权（别人在说）等情况：立刻收回本地的「我在说话」显示
+            if self.pressing { self.pressing = false }
+            if self.talker?.id == self.me?.id { self.talker = nil }
             self.statusText = msg
             self.lines.append(ChatLine(kind: .system, who: "", text: msg))
             // 口令错误/频道不存在/人数已满：自动退回配置页
@@ -282,13 +321,19 @@ final class ChannelViewModel: ObservableObject {
     }
 
     func beginTalk() {
+        guard !pressing else { return }
         pressing = true
+        // 服务端广播 talker 时会排除发言者自己（其余人收到后才显示），
+        // 所以这里本地先把说话者置为自己，保证按下即显示「xxx 正在说话」；
+        // 若被服务端拒绝，onError 会把状态收回去。
+        if let me = me { talker = me }
         client.startTalk()
     }
 
     func endTalk() {
         guard pressing else { return }
         pressing = false
+        if talker?.id == me?.id { talker = nil }
         client.stopTalk()
     }
 

@@ -107,6 +107,9 @@ function el(tag, className, text) {
 
 const SERVER_KEY = 'fnos-walkie:server';
 
+/** localStorage 在部分 App 壳里被禁用（DOM Storage 关闭 / opaque origin），用内存兜底保证本次会话可用 */
+let memoryBase = '';
+
 function normalizeBase(raw) {
   let s = String(raw || '').trim();
   if (!s) return '';
@@ -122,6 +125,7 @@ function getServerBase() {
     const saved = localStorage.getItem(SERVER_KEY);
     if (saved) return normalizeBase(saved);
   } catch (_) { /* ignore */ }
+  if (memoryBase) return memoryBase;
   const origin = location.origin;
   if (origin && origin !== 'null' && /^https?:\/\//i.test(origin)) return origin;
   return '';
@@ -136,6 +140,7 @@ function wsUrl() {
   const base = getServerBase();
   if (base) return base.replace(/^http/i, 'ws') + '/ws';
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  if (!location.host) return '';   // file:// 下 host 为空，拼不出可用地址
   return proto + '//' + location.host + '/ws';
 }
 
@@ -168,8 +173,14 @@ function ensureConnected() {
   state.connectPromise = new Promise((resolve, reject) => {
     let settled = false;
     let ws;
+    const target = wsUrl();
+    if (!target) {
+      state.connectPromise = null;
+      reject(new Error('未配置服务器地址'));
+      return;
+    }
     try {
-      ws = new WebSocket(wsUrl());
+      ws = new WebSocket(target);
     } catch (err) {
       state.connectPromise = null;
       reject(err);
@@ -423,7 +434,7 @@ function renderRooms(rooms) {
   const list = $('#roomList');
   list.innerHTML = '';
   if (!rooms.length) {
-    list.appendChild(el('div', 'empty-tip', '暂无频道，请在下方创建一个'));
+    list.appendChild(el('div', 'empty-tip', '暂无频道，请联系管理员创建'));
     return;
   }
   for (const room of rooms) {
@@ -481,43 +492,28 @@ async function doJoin(roomId, pin) {
   send({ t: 'join', room: roomId, name: state.prefs.name, pin: state.pin });
 }
 
-async function createRoom() {
-  const name = $('#newRoomName').value.trim();
-  const pin = $('#newRoomPin').value.trim();
-  const adminPin = $('#adminPinInput').value.trim();
-
-  if (!name) { toast('请填写频道名称'); return; }
-  if (pin) {
-    const verdict = checkPinLocal(pin);
-    if (!verdict.ok) { toast(verdict.reason); return; }
-  } else if (state.config.requirePin) {
-    toast('服务端已开启强制口令，请设置频道口令');
-    return;
-  }
-
-  const btn = $('#createRoomBtn');
-  btn.disabled = true;
+/** 大厅重连：清掉退避计时、丢弃旧连接、重新握手，成功后刷新频道列表 */
+async function reconnectLobby() {
+  const btn = $('#lobbyReconnect');
+  const label = btn ? btn.textContent : '重新连接';
+  if (btn) { btn.disabled = true; btn.textContent = '连接中…'; }
   try {
-    const res = await fetch(apiUrl('api/rooms'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, pin, adminPin }),
-    });
-    const data = await res.json();
-    if (!data.ok) { toast(data.error || '创建失败'); return; }
-
-    // 管理密钥服务端只存哈希、仅此一次下发：落在本机 localStorage，换设备需手动粘贴
-    if (data.ownerKey) saveOwnerKey(data.room.id, data.ownerKey);
-
-    $('#newRoomName').value = '';
-    $('#newRoomPin').value = '';
-    $('#pinStrength').classList.remove('show');
-    toast(pin ? '频道已创建，口令已生效（管理密钥已存本机）' : '频道已创建');
+    if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+    state.reconnectAttempt = 0;
+    const old = state.ws;
+    if (old) {
+      old.__manual = true;
+      try { old.close(); } catch (_) { /* ignore */ }
+    }
+    state.ws = null;
+    state.connected = false;
+    await ensureConnected();
+    toast('已连接到服务器');
     await fetchRooms();
   } catch (err) {
-    toast('创建失败：' + err.message);
+    toast('连接失败：' + (err && err.message ? err.message : '请检查地址与端口'));
   } finally {
-    btn.disabled = false;
+    if (btn) { btn.disabled = false; btn.textContent = label; }
   }
 }
 
@@ -678,33 +674,66 @@ async function fetchConfig() {
     const res = await fetch(apiUrl('api/config'), { cache: 'no-store' });
     const data = await res.json();
     state.config.requirePin = !!data.requirePin;
-    state.config.adminRequired = !!data.adminRequired;
-    if (data.adminRequired) $('#adminPinInput').classList.remove('hidden');
-    if (data.requirePin) $('#newRoomPin').placeholder = '频道口令（必填，至少 6 位）';
+    // 前端不再提供建房入口：adminRequired / requirePin 只留在 state.config 里备用
   } catch (_) { /* 配置读取失败不影响基本使用 */ }
 }
 
 /* ------------------------------------------------------------------ 服务器地址保存与本机自检 */
 
-async function applyServerBase() {
-  const raw = $('#serverUrlInput').value.trim();
-  const base = normalizeBase(raw);
+/** 读设置弹窗里当前填的地址（弹窗没打开或为空时返回空串） */
+function readBaseFromInput() {
+  const el = $('#serverUrlInput');
+  if (!el) return '';
+  const dlg = $('#settingsDialog');
+  if (dlg && dlg.classList.contains('hidden')) return '';
+  return normalizeBase(el.value);
+}
+
+/** 存地址：写不进 localStorage 就退回内存，返回是否持久化成功 */
+function saveBaseToStore(base) {
+  memoryBase = base;
   try {
     if (base) localStorage.setItem(SERVER_KEY, base);
     else localStorage.removeItem(SERVER_KEY);
-  } catch (_) { /* ignore */ }
+    return localStorage.getItem(SERVER_KEY) === (base || null) || !base;
+  } catch (_) {
+    return false;
+  }
+}
 
-  // 断开旧连接，按新地址重连
+async function applyServerBase() {
+  const base = normalizeBase($('#serverUrlInput').value);
+  const persisted = saveBaseToStore(base);
+
+  // 断开旧连接：打 __manual 标记，避免 onclose 又去重连上一个地址
+  const old = state.ws;
   state.manualClose = true;
-  try { if (state.ws) state.ws.close(); } catch (_) { /* ignore */ }
+  if (old) {
+    old.__manual = true;
+    try { old.close(); } catch (_) { /* ignore */ }
+  }
   state.ws = null;
   state.connected = false;
   state.manualClose = false;
+  state.reconnectAttempt = 0;
 
-  toast(base ? '已保存，正在连接 ' + base : '已清空服务器地址');
+  if (!base) {
+    toast('已清空服务器地址');
+    fetchConfig();
+    fetchRooms();
+    return;
+  }
+
+  if (persisted) {
+    toast('已保存，正在连接 ' + base);
+  } else {
+    toast('已生效，但本机无法持久保存地址（重开 App 需重填）');
+  }
   fetchConfig();
   fetchRooms();
-  if (base) ensureConnected().catch(() => toast('连接失败，请检查地址与端口'));
+  ensureConnected().catch((err) => {
+    toast('连接失败：' + (err && err.message ? err.message : '请检查地址与端口'));
+  });
 }
 
 /** 一键自检：把“能不能用”的每个前提都显示出来，App 里尤其有用 */
@@ -715,8 +744,11 @@ async function runSelfCheck() {
   lines.push('录音接口     : ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? '可用 ✓' : '不可用 ✗'));
   lines.push('AudioWorklet : ' + (window.AudioWorkletNode && (window.AudioContext || window.webkitAudioContext) ? '支持 ✓' : '不支持 ✗'));
   lines.push('页面协议     : ' + location.protocol);
-  const base = getServerBase();
-  lines.push('服务器地址   : ' + (base || '(未配置)'));
+  const typed = readBaseFromInput();
+  const savedBase = getServerBase();
+  const base = typed || savedBase;
+  const unsaved = typed && normalizeBase(savedBase) !== typed;
+  lines.push('服务器地址   : ' + (base || '(未配置)') + (unsaved ? '  ← 未保存' : ''));
 
   out.textContent = lines.join('\n');
   out.classList.remove('hidden');
@@ -1069,7 +1101,7 @@ const capture = new AudioCapture({
 
 function bindEvents() {
   $('#refreshRooms').addEventListener('click', fetchRooms);
-  $('#createRoomBtn').addEventListener('click', createRoom);
+  $('#lobbyReconnect').addEventListener('click', reconnectLobby);
 
   // 口令显示/隐藏切换
   const bindEye = (btnSel, inputSel) => {
@@ -1082,12 +1114,8 @@ function bindEvents() {
       btn.textContent = show ? '🙈' : '👁';
     });
   };
-  bindEye('#newRoomPinToggle', '#newRoomPin');
   bindEye('#pinToggle', '#pinInput');
   bindEye('#managePinToggle', '#managePinInput');
-
-  // 口令强度实时提示
-  $('#newRoomPin').addEventListener('input', (e) => renderStrength(e.target.value));
 
   // 频道管理（改口令 / 删除）
   $('#manageClose').addEventListener('click', () => $('#roomManageDialog').classList.add('hidden'));

@@ -4,3 +4,5 @@ certs/
 *.log
 *.zip
 .DS_Store
+public/unpackage/
+*.apk
