@@ -61,7 +61,7 @@ struct ChannelView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(app.channel).font(.headline)
+                Text(app.channelName.isEmpty ? app.channel : app.channelName).font(.headline)
                 Text("在线 \(vm.members.count) 人").font(.caption2).foregroundColor(.secondary)
             }
             Spacer()
@@ -248,6 +248,8 @@ final class ChannelViewModel: ObservableObject {
             // 服务端确认的真实 id 才可靠（用户可能填的是频道名），记下来给首页卡片用
             guard let self = self, let app = self.app else { return }
             app.rememberRoom(id: id, name: name, pin: app.pin)
+            // 服务端确认的房间名最准，标题以它为准（不要再显示 id）
+            app.channelName = name
         }
         client.onPeers = { [weak self] list in self?.members = list }
         client.onTalker = { [weak self] p in

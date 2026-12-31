@@ -30,6 +30,11 @@ final class AppState: ObservableObject {
     @Published var channel: String {
         didSet { UserDefaults.standard.set(channel, forKey: "channel") }
     }
+    /// 频道显示名。channel 存的是进房用的真实 id（可能是 znudcc 这种），
+    /// 界面标题要用名字（DM112021），两者必须分开。
+    @Published var channelName: String {
+        didSet { UserDefaults.standard.set(channelName, forKey: "channelName") }
+    }
     @Published var nick: String {
         didSet { UserDefaults.standard.set(nick, forKey: "nick") }
     }
@@ -45,6 +50,7 @@ final class AppState: ObservableObject {
         let d = UserDefaults.standard
         server = d.string(forKey: "server") ?? "http://192.168.1.100:28088"
         channel = d.string(forKey: "channel") ?? "main"
+        channelName = d.string(forKey: "channelName") ?? ""
         nick = d.string(forKey: "nick") ?? ""
         pin = d.string(forKey: "pin") ?? ""
         if nick.isEmpty {

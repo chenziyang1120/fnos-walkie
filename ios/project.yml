@@ -30,8 +30,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.fnos.walkie
-        MARKETING_VERSION: "1.6.18"
-        CURRENT_PROJECT_VERSION: "1618"
+        MARKETING_VERSION: "1.6.19"
+        CURRENT_PROJECT_VERSION: "1619"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO

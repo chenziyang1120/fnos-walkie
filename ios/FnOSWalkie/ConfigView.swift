@@ -165,7 +165,7 @@ struct ConfigView: View {
 
     private var enterSection: some View {
         Section {
-            Button(action: enter) {
+            Button(action: enterManually) {
                 HStack {
                     Spacer()
                     Text("进入频道").bold()
@@ -228,6 +228,7 @@ struct ConfigView: View {
     private func quickEnter(id: String, name: String, pin: String) {
         guard checkServer() else { return }
         app.channel = id.isEmpty ? name : id
+        app.channelName = name.isEmpty ? app.channel : name
         app.pin = pin
         enter()
     }
@@ -244,6 +245,12 @@ struct ConfigView: View {
         } else {
             enter()
         }
+    }
+
+    /// 手动输入频道后进入：把输入值当作显示名（服务端返回 room.name 后会覆盖成准确名字）
+    private func enterManually() {
+        app.channelName = app.channel
+        enter()
     }
 
     private func enter() {
