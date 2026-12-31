@@ -41,8 +41,15 @@ final class AudioEngine {
     }
 
     func requestPermission(_ done: @escaping (Bool) -> Void) {
-        AVAudioSession.sharedInstance().requestRecordPermission { ok in
-            DispatchQueue.main.async { done(ok) }
+        // iOS 17 起 AVAudioSession.requestRecordPermission 已废弃，改用 AVAudioApplication
+        if #available(iOS 17.0, *) {
+            AVAudioApplication.requestRecordPermission { ok in
+                DispatchQueue.main.async { done(ok) }
+            }
+        } else {
+            AVAudioSession.sharedInstance().requestRecordPermission { ok in
+                DispatchQueue.main.async { done(ok) }
+            }
         }
     }
 
